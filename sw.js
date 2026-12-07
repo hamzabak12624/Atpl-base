@@ -1,5 +1,5 @@
 /* Service worker : tout garder sur l'appareil pour l'usage hors ligne */
-const VERSION = '6c2d05ce77';
+const VERSION = '032cb70bd1';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'worker.js', 'glossary.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const SHELL_CACHE = 'atpl-shell-' + VERSION, DATA_CACHE = 'atpl-data';
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });

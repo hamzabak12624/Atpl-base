@@ -536,7 +536,7 @@ async function applyOffline() {
 
 // ---------------- dossier PDF ----------------
 function openDossierDialog() {
-  $('#dtitle').value = S.q ? 'Dossier : ' + S.q : 'Dossier thématique';
+  $('#dtitle').value = S.lang === 'en' ? (S.q ? 'Topic file: ' + S.q : 'Topic file') : (S.q ? 'Dossier : ' + S.q : 'Dossier thématique');
   $('#dclear').classList.toggle('hidden', !S.sel.size);
   $('#dlg').classList.remove('hidden');
 }
@@ -546,6 +546,8 @@ function sentences(text) {
   const flat = text.replace(/-\n(?=[a-zà-ÿ])/g, '').replace(/\n(?![\n•\-–▪●○*]|\s*\(?[a-z0-9]{1,3}[).]\s)/g, ' ');
   return flat.split(/(?<=[.;:!?])\s+(?=[A-ZÀ-Ý(•\-–0-9"«])|\n+/).map((s) => s.replace(/\s+/g, ' ').trim()).filter((s) => s.length >= 40 && s.length <= 450);
 }
+const TR_EN = {"Résumé global et points à retenir": "Overall summary and key points", "Valeurs chiffrées à retenir": "Key figures", "Sommaire": "Contents", "ATPL Base · Dossier thématique": "ATPL Base · Topic file", "Résumé construit automatiquement, hors ligne, avec les phrases d'origine des extraits cités (sans reformulation). Chaque point renvoie à sa source.": "Summary built automatically, offline, from the original sentences of the quoted extracts (no rewording). Each point links to its source."};
+const T = (x) => (S.lang === 'en' && TR_EN[x]) || x;
 async function buildDossier() {
   $('#dlg').classList.add('hidden');
   const q = S.q, full = $('#dfull').checked, withSum = $('#dsum').checked;
@@ -580,10 +582,10 @@ async function buildDossier() {
   const present = cats.filter((c) => c.docs.size), absent = cats.filter((c) => !c.docs.size && c.cid !== 'doss' && scopeCats.has(c.cid));
   const ref = (it) => `<a class="cite" href="#" data-open="${it.doc}:${it.page}">[${esc(S.docs[it.doc].title)}, p. ${it.page}]</a>`;
   if (withSum) {
-    n++; toc += `<li><a href="#s-sum">Résumé global et points à retenir</a></li>`;
-    body += `<h2 id="s-sum" class="first">${n}. Résumé global et points à retenir</h2>`;
+    n++; toc += `<li><a href="#s-sum">${T('Résumé global et points à retenir')}</a></li>`;
+    body += `<h2 id="s-sum" class="first">${n}. ${T('Résumé global et points à retenir')}</h2>`;
     if (absent.length) body += `<p class="absent">Sources sans mention de ce thème${auto ? ' dans les meilleurs résultats' : ' dans la sélection'} : ${absent.map((c) => esc(c.cname)).join(', ')}.</p>`;
-    body += `<p class="note">Résumé construit automatiquement, hors ligne, avec les phrases d'origine des extraits cités (sans reformulation). Chaque point renvoie à sa source.</p>`;
+    body += `<p class="note">${T("Résumé construit automatiquement, hors ligne, avec les phrases d'origine des extraits cités (sans reformulation). Chaque point renvoie à sa source.")}</p>`;
     const keyPts = [];
     for (const c of present) {
       const cand = [];
@@ -599,7 +601,7 @@ async function buildDossier() {
       body += `<h3>${esc(c.cname)}</h3><ul class="sum">${pick.map((x) => `<li>${esc(x.s)} ${ref(x.it)}</li>`).join('')}</ul>`;
       cand.filter((x) => x.num).slice(0, 3).forEach((x) => { if (!keyPts.some((k) => k.s === x.s)) keyPts.push(x); });
     }
-    if (keyPts.length) body += `<h3>Valeurs chiffrées à retenir</h3><div class="key"><ul class="sum">${keyPts.slice(0, 14).map((x) => `<li>${esc(x.s)} ${ref(x.it)}</li>`).join('')}</ul></div>`;
+    if (keyPts.length) body += `<h3>${T('Valeurs chiffrées à retenir')}</h3><div class="key"><ul class="sum">${keyPts.slice(0, 14).map((x) => `<li>${esc(x.s)} ${ref(x.it)}</li>`).join('')}</ul></div>`;
   }
   for (const c of present) {
     n++; const sid = 's-' + c.cid;
@@ -616,8 +618,8 @@ async function buildDossier() {
   }
   if (absent.length && !withSum) body = `<p class="absent">Sources sans mention de ce thème : ${absent.map((c) => esc(c.cname)).join(', ')}.</p>` + body;
   toc += '</ol>';
-  $('#doc').innerHTML = `<div class="cover"><div class="kicker">ATPL Base · Dossier thématique</div><h1>${esc(title)}</h1><p>Recherche : « ${esc(q)} »${scoped ? ` · ${scoped.length} document(s) choisi(s)` : ' · toute la base'}</p><p>${items.length} extraits · ${present.length} catégories de sources</p><p class="note">Généré le ${date}${auto ? ' · extraits choisis automatiquement' : ''}</p></div>
-    <div class="toc"><h2 class="first">Sommaire</h2>${toc}</div>${body}`;
+  $('#doc').innerHTML = `<div class="cover"><div class="kicker">${T('ATPL Base · Dossier thématique')}</div><h1>${esc(title)}</h1><p>Recherche : « ${esc(q)} »${scoped ? ` · ${scoped.length} document(s) choisi(s)` : ' · toute la base'}</p><p>${items.length} extraits · ${present.length} catégories de sources</p><p class="note">Généré le ${date}${auto ? ' · extraits choisis automatiquement' : ''}</p></div>
+    <div class="toc"><h2 class="first">${T('Sommaire')}</h2>${toc}</div>${body}`;
   $$('#doc [data-open]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); const [doc, p] = a.dataset.open.split(':'); $('#dossier').classList.add('hidden'); openDoc(doc, +p, q); }));
   $$('#doc .toc a').forEach((a) => (a.onclick = (e) => { e.preventDefault(); const t = $(a.getAttribute('href')); if (t) t.scrollIntoView(); }));
   $('#dossier').classList.remove('hidden'); $('#dossier').scrollTop = 0;
