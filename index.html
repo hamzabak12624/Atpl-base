@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ATPL Base">
+<meta name="theme-color" content="#0a1a30">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>ATPL Base</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Déverrouillage -->
+<section id="lock" class="screen">
+  <div class="lockbox">
+    <img src="icon-192.png" alt="" class="lockicon">
+    <h1>ATPL Base</h1>
+    <p class="muted">Bibliothèque de référence ATPL · B787</p>
+    <form id="lockform" autocomplete="on">
+      <input type="text" name="username" value="ATPL Base" autocomplete="username" hidden>
+      <input id="pwd" type="password" autocomplete="current-password" placeholder="Mot de passe" required>
+      <label class="chk"><input id="remember" type="checkbox" checked> Se souvenir sur cet appareil</label>
+      <button type="submit" class="btn primary wide">Déverrouiller</button>
+    </form>
+    <p id="lockerr" class="err"></p>
+  </div>
+</section>
+
+<section id="loading" class="screen hidden">
+  <div class="lockbox">
+    <h2>Préparation de la bibliothèque</h2>
+    <div class="bar"><div id="barfill"></div></div>
+    <p id="loadtxt" class="muted"></p>
+  </div>
+</section>
+
+<!-- Application -->
+<div id="app" class="hidden">
+  <header id="top">
+    <button id="sidebtn" class="iconbtn" title="Bibliothèque">☰</button>
+    <button id="homebtn" class="brand">ATPL<span>Base</span></button>
+    <form id="searchform">
+      <span class="sicon">⌕</span>
+      <input id="q" type="search" placeholder="Rechercher un thème dans toute la bibliothèque" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    </form>
+    <label class="seg" title="Chercher aussi les équivalents français / anglais"><input id="gloss" type="checkbox" checked><span>FR⇄EN</span></label>
+    <div class="scope" id="scope" title="Étendue de la recherche">
+      <button data-scope="all" class="on">Toute la base</button><button data-scope="pick">Documents choisis</button>
+    </div>
+    <button id="themebtn" class="iconbtn" title="Mode nuit">☾</button>
+    <button id="offbtn" class="iconbtn txt" title="Hors ligne"><span id="netdot" class="dot"></span><span id="offtxt">iPad</span></button>
+  </header>
+
+  <div id="body">
+    <aside id="side">
+      <nav class="tabs">
+        <button data-tab="lib" class="on">Bibliothèque</button>
+        <button data-tab="themes">Thèmes</button>
+        <button data-tab="recent">Récents</button>
+      </nav>
+      <div id="sidelist" class="scroll"></div>
+    </aside>
+
+    <main id="pane">
+      <div id="filters" class="hidden scroll"></div>
+      <div id="view-home" class="view scroll"></div>
+      <div id="view-results" class="view scroll hidden"></div>
+      <div id="view-viewer" class="view hidden">
+        <div class="vbar">
+          <button class="iconbtn" id="vback" title="Retour">‹</button>
+          <div class="vtitle"><b id="vdoc"></b><span id="vsub" class="muted"></span></div>
+          <div class="vgroup">
+            <button class="iconbtn" id="vprev" title="Page précédente">◀</button>
+            <input id="vpage" type="number" inputmode="numeric" min="1"><span id="vof" class="muted"></span>
+            <button class="iconbtn" id="vnext" title="Page suivante">▶</button>
+          </div>
+          <div class="vgroup">
+            <button class="iconbtn" id="vzout" title="Zoom −">−</button>
+            <button class="iconbtn txt" id="vfit" title="Ajuster à la largeur">Largeur</button>
+            <button class="iconbtn" id="vzin" title="Zoom +">+</button>
+          </div>
+          <div class="vgroup">
+            <button class="iconbtn txt" id="vmode" title="Page d'origine / texte">Texte</button>
+            <button class="iconbtn txt" id="voutline" title="Signets">Signets</button>
+            <button class="iconbtn txt" id="vadd" title="Ajouter au dossier">＋ Dossier</button>
+            <button class="iconbtn txt" id="vshare" title="Extraire / partager des pages">Extraire</button>
+          </div>
+        </div>
+        <div id="vwrap">
+          <div id="vscroll" class="scroll">
+            <div id="vpagebox"><canvas id="vcanvas"></canvas><div id="vhl"></div></div>
+            <pre id="vtext" class="pagetext hidden"></pre>
+            <div id="vmsg" class="vmsg hidden"></div>
+          </div>
+          <aside id="vol" class="hidden"><div class="olhead">Signets<button class="iconbtn" id="volclose">✕</button></div><div id="vollist" class="scroll"></div></aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <button id="dossierfab" class="fab hidden">Dossier PDF <span id="selcount"></span></button>
+</div>
+
+<!-- Dialogues -->
+<div id="dlg" class="modal hidden">
+  <div class="modalbox">
+    <h2>Créer le dossier PDF</h2>
+    <label>Titre<input id="dtitle" type="text"></label>
+    <label class="chk"><input id="dauto" type="checkbox" checked> Sans sélection : prendre automatiquement les meilleurs extraits</label>
+    <label class="chk"><input id="dfull" type="checkbox"> Citer la page entière (sinon le passage autour du thème)</label>
+    <label class="chk"><input id="dsum" type="checkbox" checked> Ajouter le résumé global et les valeurs chiffrées</label>
+    <p class="muted small">L'aperçu s'ouvre : touchez « Imprimer / PDF », puis Partager → Enregistrer dans Fichiers.</p>
+    <div class="row"><button class="btn" id="dclear">Vider la sélection</button><span class="grow"></span><button class="btn" id="dcancel">Annuler</button><button class="btn primary" id="dgo">Créer</button></div>
+  </div>
+</div>
+
+<div id="xdlg" class="modal hidden">
+  <div class="modalbox">
+    <h2>Extraire des pages</h2>
+    <p class="muted" id="xdoc"></p>
+    <div class="row left"><label>De la page <input id="xfrom" type="number" min="1"></label><label>à <input id="xto" type="number" min="1"></label></div>
+    <p class="muted small">Un nouveau PDF est créé avec les pages d'origine (200 pages au plus), puis proposé au partage : Fichiers, Mail, AirDrop…</p>
+    <p id="xmsg" class="err"></p>
+    <div class="row"><span class="grow"></span><button class="btn" id="xcancel">Annuler</button><button class="btn primary" id="xgo">Extraire</button></div>
+  </div>
+</div>
+
+<div id="odlg" class="modal hidden">
+  <div class="modalbox wide">
+    <h2>Documents sur cet iPad</h2>
+    <p class="muted small">La recherche, les extraits et les dossiers fonctionnent toujours hors ligne (base texte ≈ <span id="otext"></span>). Choisissez les PDF d'origine (pages, schémas) à garder sur l'iPad. Téléchargez en Wi-Fi.</p>
+    <p id="ostat"></p>
+    <div class="bar"><div id="obar"></div></div>
+    <p id="omsg" class="muted small"></p>
+    <div id="olist" class="scroll"></div>
+    <div class="row"><button class="btn" id="oclose">Fermer</button><span class="grow"></span><button class="btn" id="oall">Tout cocher</button><button class="btn primary" id="ogo">Appliquer</button></div>
+  </div>
+</div>
+
+<!-- Dossier imprimable -->
+<div id="dossier" class="hidden">
+  <div class="noprint dossierbar"><button class="btn" id="dback">‹ Retour</button><button class="btn primary" id="dprint">Imprimer / PDF</button></div>
+  <article id="doc"></article>
+</div>
+
+<script src="glossary.js"></script>
+<script src="vendor/pdf-lib.min.js" defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
