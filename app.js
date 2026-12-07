@@ -21,7 +21,7 @@ const THEMES = [
   ['Espaces aériens', 'airspace class'], ['Plan de vol', '"flight plan"'], ['MEL / DDM', 'MEL'], ['Évacuation', 'evacuation'], ['Amerrissage', 'ditching'],
 ];
 
-const S = { catalog: null, docs: {}, last: null, sel: new Map(), q: '', scope: 'all', pick: new Set(), key: null, view: 'home', prevView: 'home',
+const S = { catalog: null, docs: {}, last: null, sel: new Map(), q: '', scope: 'all', lang: localStorage.getItem('lang') || 'all', pick: new Set(), key: null, view: 'home', prevView: 'home',
   v: { doc: null, page: 1, zoom: 0, mode: 'pdf', q: '' } };
 let worker, reqId = 0; const pending = new Map();
 
@@ -84,6 +84,9 @@ function initUI() {
   $('#gloss').onchange = () => S.q && doSearch(S.q, true);
   $('#themebtn').onclick = () => { const t = document.documentElement.dataset.theme === 'night' ? 'day' : 'night'; document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); };
   $$('#scope button').forEach((b) => (b.onclick = () => setScope(b.dataset.scope, true)));
+  const setLang = (l) => { S.lang = l; localStorage.setItem('lang', l); $$('#lang button').forEach((x) => x.classList.toggle('on', x.dataset.lang === l)); };
+  setLang(S.lang);
+  $$('#lang button').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang); if (S.q) doSearch(S.q, true); }));
   $$('.tabs button').forEach((b) => (b.onclick = () => { $$('.tabs button').forEach((x) => x.classList.toggle('on', x === b)); renderSide(b.dataset.tab); }));
   $('#offbtn').onclick = openOffline; $('#oclose').onclick = () => $('#odlg').classList.add('hidden'); $('#ogo').onclick = applyOffline;
   $('#dossierfab').onclick = openDossierDialog;
@@ -193,7 +196,8 @@ async function doSearch(q, noPush) {
   if (!noPush) history.pushState({ v: 'results', q }, '');
   show('results');
   $('#view-results').innerHTML = '<p class="muted">Recherche…</p>';
-  const docs = S.scope === 'pick' && S.pick.size ? [...S.pick] : null;
+  let docs = S.scope === 'pick' && S.pick.size ? [...S.pick] : null;
+  if (S.lang !== 'all') docs = (docs || S.catalog.docs.map((d) => d.id)).filter((id) => S.docs[id].lang === S.lang);
   const res = await call({ type: 'search', q, opts: { gloss: $('#gloss').checked, docs, limit: 1500 } });
   res.scoped = docs;
   S.last = res;
@@ -211,7 +215,8 @@ function groupHits(hits) {
   return cats;
 }
 function renderResults(res) {
-  const scopeTxt = res.scoped ? `dans ${res.scoped.length} document${res.scoped.length > 1 ? 's' : ''} choisi${res.scoped.length > 1 ? 's' : ''}` : 'dans toute la base';
+  const langTxt = S.lang === 'fr' ? ' · sources en français' : S.lang === 'en' ? ' · sources en anglais' : '';
+  const scopeTxt = (S.scope === 'pick' && S.pick.size ? `dans ${S.pick.size} document${S.pick.size > 1 ? 's' : ''} choisi${S.pick.size > 1 ? 's' : ''}` : 'dans toute la base') + langTxt;
   if (!res.hits.length) { $('#view-results').innerHTML = `<div class="card"><b>Aucun résultat pour « ${esc(S.q)} » ${scopeTxt}.</b><p class="muted">Essayez un autre mot, l'équivalent anglais, ou élargissez à toute la base.</p></div>`; return; }
   const cats = groupHits(res.hits);
   const terms = res.groups.map((g) => g.variants.length > 1 ? `<b>${esc(g.label)}</b> <span class="muted">(+ ${esc(g.variants.slice(1, 6).join(', '))}${g.variants.length > 6 ? '…' : ''})</span>` : `<b>${esc(g.label)}</b>`).join(' · ');
